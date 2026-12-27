@@ -395,3 +395,18 @@ kubectl describe ingress restauranty-ingress -n restauranty
 # Port-forward a service for local debugging
 kubectl port-forward svc/auth-service 3001:80 -n restauranty
 ```
+
+---
+
+## Author
+
+<div align="center">
+
+### Fawad Ul Haq
+
+Cloud and DevOps Engineer
+
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0A66C2?style=for-the-badge)](https://www.linkedin.com/in/fawad-ul-haq-9b80101b9)
+[![GitHub](https://img.shields.io/badge/GitHub-Faddy01-181717?style=for-the-badge&logo=github)](https://github.com/Faddy01)
+
+</div>
