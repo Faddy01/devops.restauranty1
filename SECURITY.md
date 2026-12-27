@@ -13,7 +13,7 @@ This is a bootcamp project. This file lists what is in the repository today and 
 
 ## Not in place
 
-- The `items` and `discounts` routes do not require a token.
+- The `items`, `discounts` and user management (`/api/auth/users`) routes do not require a token.
 - CORS allows any origin.
 - NetworkPolicies are not enforced: the cluster has no network policy engine configured.
 - The ACR admin account is enabled and used by the GitHub Actions pipeline.

@@ -6,11 +6,12 @@ This is a **bootcamp project** (Ironhack DevOps and Cloud, 2026). The applicatio
 
 ## Known limits
 
-- The `items` and `discounts` APIs do not check the login token. Only the `auth` service's `/verify` route does. Do not expose this publicly with real data.
+- The `items`, `discounts` and user management (`/api/auth/users`) routes do not check the login token. Only the `auth` service's `/verify` route does. Do not expose this publicly with real data.
 - There are no automated tests. The test step in both pipelines cannot fail.
 - The NetworkPolicies are not enforced by the cluster as defined in Terraform (kubenet without a network policy engine), and the pipelines do not apply them.
 - The monitoring manifest deploys Prometheus and Grafana only. The alert rules in `monitoring/prometheus/` are not deployed, and no Alertmanager is included.
 - The domain in the manifests and pipelines belongs to the bootcamp and may no longer resolve.
+- Terraform pins Kubernetes 1.32, which has passed its standard support date on AKS. Pick a supported version before `terraform apply`.
 
 ## Architecture
 
@@ -117,7 +118,8 @@ cd backend/items && npm install && npm start
 # Terminal 5 — Frontend
 cd client && npm install && npm start
 
-# Terminal 6 — HAProxy
+# Terminal 6 — HAProxy (haproxy.cfg uses the Docker Compose service names,
+# so change them to 127.0.0.1 for this manual setup)
 haproxy -f haproxy.cfg
 ```
 
@@ -258,7 +260,8 @@ kubectl get svc grafana -n monitoring
 # Default credentials: admin / admin  (change immediately!)
 ```
 
-Import `monitoring/grafana/dashboard.json` in Grafana:
+In Grafana, first add a Prometheus data source with the URL `http://prometheus:9090`,
+then import `monitoring/grafana/dashboard.json`:
 **+ → Import → Upload JSON file**
 
 ---
@@ -271,6 +274,8 @@ The GitHub Actions pipeline (`.github/workflows/ci-cd.yaml`) runs:
 |---|---|
 | PR to `main` | Install dependencies and build the frontend |
 | Push to `main` | The same, then build and push images, then deploy to AKS |
+
+A `Jenkinsfile` with a similar flow is also included; it pushes the images to Docker Hub.
 
 ### Required GitHub Secrets
 
@@ -299,7 +304,7 @@ az ad sp create-for-rbac \
 ## 🗂️ Project Structure
 
 ```
-devops.restauranty/
+devops.restauranty1/
 ├── .github/
 │   └── workflows/
 │       └── ci-cd.yaml          # GitHub Actions CI/CD pipeline
@@ -321,12 +326,11 @@ devops.restauranty/
 │   ├── items-deployment.yaml
 │   ├── frontend-deployment.yaml
 │   ├── ingress.yaml
+│   ├── clusterissuer.yaml
 │   └── network-policy.yaml
 ├── terraform/                  # Azure IaC
 │   ├── main.tf
-│   ├── variables.tf
-│   ├── outputs.tf
-│   └── terraform.tfvars.example
+│   └── outputs.tf
 ├── monitoring/                 # Observability
 │   ├── prometheus/
 │   │   ├── prometheus.yml
@@ -336,6 +340,8 @@ devops.restauranty/
 │   └── k8s-monitoring.yaml
 ├── docker-compose.yaml         # Local multi-container dev
 ├── haproxy.cfg                 # Local load balancer
+├── Jenkinsfile                 # Jenkins pipeline
+├── Dockerfile.jenkins          # Jenkins server image
 ├── SECURITY.md
 └── README.md
 ```
