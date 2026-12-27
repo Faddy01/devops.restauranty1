@@ -1,6 +1,16 @@
 # 🍽️ Restauranty — DevOps Pipeline
 
-A full-stack restaurant management platform with microservices architecture, containerised and deployed on Azure Kubernetes Service (AKS).
+A restaurant management application split into microservices, containerised, with Terraform, Kubernetes manifests and CI/CD pipelines for Azure Kubernetes Service (AKS).
+
+This is a **bootcamp project** (Ironhack DevOps and Cloud, 2026). The application code is based on the course starter; my work is the containerisation, infrastructure, manifests, pipelines and monitoring configuration.
+
+## Known limits
+
+- The `items` and `discounts` APIs do not check the login token. Only the `auth` service's `/verify` route does. Do not expose this publicly with real data.
+- There are no automated tests. The test step in both pipelines cannot fail.
+- The NetworkPolicies are not enforced by the cluster as defined in Terraform (kubenet without a network policy engine), and the pipelines do not apply them.
+- The monitoring manifest deploys Prometheus and Grafana only. The alert rules in `monitoring/prometheus/` are not deployed, and no Alertmanager is included.
+- The domain in the manifests and pipelines belongs to the bootcamp and may no longer resolve.
 
 ## Architecture
 
@@ -49,8 +59,8 @@ Auth:3001  Items:3003  Discounts:3002
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/YOUR_ORG/devops.restauranty.git
-cd devops.restauranty
+git clone https://github.com/Faddy01/devops.restauranty1.git
+cd devops.restauranty1
 ```
 
 ### 2. Create environment files
@@ -73,7 +83,6 @@ docker compose up --build
 | URL | Service |
 |---|---|
 | http://localhost | React frontend (via HAProxy) |
-| http://localhost:8404 | HAProxy stats dashboard |
 | http://localhost:3001 | Auth service (direct) |
 | http://localhost:3002 | Discounts service (direct) |
 | http://localhost:3003 | Items service (direct) |
@@ -129,10 +138,10 @@ cd terraform
 terraform init
 
 # Preview changes
-terraform plan -var-file=terraform.tfvars.example
+terraform plan
 
-# Apply (creates AKS, ACR, Key Vault, VNet, Log Analytics)
-terraform apply -var-file=terraform.tfvars.example
+# Apply (creates a resource group, ACR, AKS and the AcrPull role assignment)
+terraform apply
 ```
 
 ### 3. Configure kubectl
@@ -163,7 +172,8 @@ for SVC in auth discounts items; do
 done
 
 # Frontend
-docker build -t $ACR/restauranty-frontend:$SHORT_SHA ./client
+docker build --build-arg REACT_APP_SERVER_URL=https://your-domain \
+  -t $ACR/restauranty-frontend:$SHORT_SHA ./client
 docker push $ACR/restauranty-frontend:$SHORT_SHA
 ```
 
@@ -203,17 +213,24 @@ SHORT_SHA=$(git rev-parse --short HEAD)
 
 # Update all deployment manifests with the real image tags
 for SVC in auth discounts items; do
-  sed -i "s|YOUR_REGISTRY/restauranty-$SVC:latest|$ACR/restauranty-$SVC:$SHORT_SHA|g" \
+  sed -i "s|fawad9/restauranty-$SVC:.*|$ACR/restauranty-$SVC:$SHORT_SHA|g" \
     k8s/${SVC}-deployment.yaml
 done
-sed -i "s|YOUR_REGISTRY/restauranty-frontend:latest|$ACR/restauranty-frontend:$SHORT_SHA|g" \
+sed -i "s|fawad9/restauranty-frontend:.*|$ACR/restauranty-frontend:$SHORT_SHA|g" \
   k8s/frontend-deployment.yaml
 ```
 
 ### 4. Apply all manifests
 
 ```bash
-kubectl apply -f k8s/
+# Do not apply the whole folder: k8s/secrets.yaml holds placeholders only
+# and would overwrite the secret created in step 1.
+for F in auth-deployment discounts-deployment items-deployment frontend-deployment ingress; do
+  kubectl apply -f k8s/$F.yaml
+done
+
+# TLS: needs cert-manager installed in the cluster first
+kubectl apply -f k8s/clusterissuer.yaml
 ```
 
 ### 5. Get public IP
@@ -249,8 +266,8 @@ The GitHub Actions pipeline (`.github/workflows/ci-cd.yaml`) runs:
 
 | Trigger | Jobs |
 |---|---|
-| PR to `main` | Lint + Test all services |
-| Push to `main` | Test → Build & Push images → Deploy to AKS |
+| PR to `main` | Install dependencies and build the frontend |
+| Push to `main` | The same, then build and push images, then deploy to AKS |
 
 ### Required GitHub Secrets
 
@@ -262,11 +279,6 @@ Go to `Settings → Secrets and variables → Actions` and add:
 | `ACR_LOGIN_SERVER` | e.g. `restaurantyacr.azurecr.io` |
 | `ACR_USERNAME` | ACR admin username |
 | `ACR_PASSWORD` | ACR admin password |
-| `APP_SECRET` | JWT secret |
-| `MONGODB_URI` | MongoDB connection string |
-| `CLOUD_NAME` | Cloudinary cloud name |
-| `CLOUD_API_KEY` | Cloudinary key |
-| `CLOUD_API_SECRET` | Cloudinary secret |
 
 ### Create the Azure Service Principal
 
@@ -332,11 +344,11 @@ devops.restauranty/
 See [SECURITY.md](./SECURITY.md) for the full security posture.
 
 **Quick summary:**
-- All secrets in Kubernetes Secrets / Azure Key Vault — never in Git
-- Non-root containers with read-only filesystems
-- NetworkPolicies enforce default-deny
-- TLS enforced at the Ingress (Let's Encrypt)
-- JWT authentication on all protected routes
+- Secrets are read from a Kubernetes Secret; no real values are in Git
+- Backend containers run as non-root with a read-only filesystem (the frontend does not yet)
+- TLS at the Ingress (cert-manager and Let's Encrypt)
+- Passwords are hashed with bcrypt; login tokens expire after 6 hours
+- Gaps are listed under Known limits
 
 ---
 
@@ -345,7 +357,7 @@ See [SECURITY.md](./SECURITY.md) for the full security posture.
 Each microservice requires a `.env` file:
 
 ```env
-SECRET=MySecret1!
+SECRET=change-me
 MONGODB_URI="mongodb://127.0.0.1:27017/restauranty"
 CLOUD_NAME="your-cloudinary-name"
 CLOUD_API_KEY="your-cloudinary-key"

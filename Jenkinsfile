@@ -135,6 +135,7 @@ spec:
                           ./backend/items --push
 
                         docker buildx build --platform linux/amd64 \
+                          --build-arg REACT_APP_SERVER_URL=https://fawadus.azure.diogohack.shop \
                           -t ${DOCKERHUB_USER}/restauranty-frontend:${env.SHORT_SHA} \
                           -t ${DOCKERHUB_USER}/restauranty-frontend:latest \
                           ./client --push

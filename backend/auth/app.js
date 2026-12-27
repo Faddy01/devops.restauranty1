@@ -18,6 +18,9 @@ app.use(cors({
 }));
 app.use(httpMetricsMiddleware);
 
+// Liveness and readiness probes call this path
+app.get('/health', (req, res) => res.json({ status: 'ok' }));
+
 // ℹ️ This function is getting exported from the config folder. It runs most pieces of middleware
 require("./config")(app);
 

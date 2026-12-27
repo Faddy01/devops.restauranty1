@@ -24,6 +24,6 @@ USER appuser
 
 EXPOSE 3001
 
-  CMD wget -qO- http://localhost:3001/health || exit 1
+HEALTHCHECK CMD wget -qO- http://localhost:3001/health || exit 1
 
 CMD ["node", "server.js"]

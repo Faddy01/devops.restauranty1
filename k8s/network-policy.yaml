@@ -44,6 +44,10 @@ spec:
     - ports:
         - port: 27017
           protocol: TCP
+    # Allow HTTPS to external APIs (Cloudinary image uploads)
+    - ports:
+        - port: 443
+          protocol: TCP
 
 ---
 # ── Default deny for anything not explicitly allowed ────────────────────────

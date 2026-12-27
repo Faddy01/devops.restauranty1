@@ -1,16 +1,14 @@
 output "resource_group_name" {
   value       = azurerm_resource_group.main.name
-  description = "FHS"
 }
 
 output "aks_cluster_name" {
   value       = azurerm_kubernetes_cluster.main.name
-  description = "FHS"
 }
 
 output "aks_cluster_host" {
   value       = azurerm_kubernetes_cluster.main.kube_config[0].host
-  description = "FHS-API server endpoint"
+  description = "API server endpoint"
   sensitive   = true
 }
 
@@ -29,16 +27,6 @@ output "acr_admin_password" {
   value       = azurerm_container_registry.acr.admin_password
   description = "ACR admin password"
   sensitive   = true
-}
-
-output "key_vault_uri" {
-  value       = azurerm_key_vault.main.vault_uri
-  description = "Azure Key Vault URI"
-}
-
-output "log_analytics_workspace_id" {
-  value       = azurerm_log_analytics_workspace.main.id
-  description = "Log Analytics Workspace ID"
 }
 
 output "kubeconfig_command" {

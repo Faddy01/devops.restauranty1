@@ -18,6 +18,9 @@ app.use(cors({
 }));
 app.use(httpMetricsMiddleware);
 
+// Liveness and readiness probes call this path
+app.get('/health', (req, res) => res.json({ status: 'ok' }));
+
 // ℹ️ This function is getting exported from the config folder. It runs most pieces of middleware
 require("./config")(app);
 
@@ -35,7 +38,7 @@ const DietaryRoutes = require("./routes/dietary.routes");
 app.use("/api/items/dietary", DietaryRoutes);
 
 const OrdersRoutes = require("./routes/orders.routes");
-app.use("api/items/orders", OrdersRoutes);
+app.use("/api/items/orders", OrdersRoutes);
 
 // Expose /metrics endpoint for Prometheus to scrape metrics
 app.get('/metrics', async (req, res) => {
