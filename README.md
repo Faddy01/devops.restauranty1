@@ -14,22 +14,25 @@ This is a **bootcamp project** (Ironhack DevOps and Cloud, 2026). The applicatio
 
 ## Architecture
 
-```
-Internet
-   │
-   ▼  HTTPS (443)
-┌──────────────────────┐
-│  NGINX Ingress / AKS │
-└──────────┬───────────┘
-           │
-  ┌────────┼────────────────────┐
-  │        │                    │
-/api/auth  /api/items  /api/discounts
-  │        │                    │
-Auth:3001  Items:3003  Discounts:3002
-  └────────┴────────────────────┘
-           │
-     MongoDB (Atlas or in-cluster)
+```mermaid
+flowchart LR
+    U([Browser]) -->|HTTPS| ING["NGINX Ingress"]
+    ING -->|/| F["frontend<br/>React"]
+    ING -->|/api/auth| A["auth"]
+    ING -->|/api/items| I["items"]
+    ING -->|/api/discounts| D["discounts"]
+    A --> M[("MongoDB")]
+    I --> M
+    D --> M
+
+    classDef user fill:#fff3cd,stroke:#b8860b,color:#333
+    classDef edge fill:#e0e7ff,stroke:#4f46e5,color:#1e1b4b
+    classDef app fill:#dcfce7,stroke:#16a34a,color:#14532d
+    classDef data fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
+    class U user
+    class ING edge
+    class F,A,I,D app
+    class M data
 ```
 
 | Service | Port | Description |
